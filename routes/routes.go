@@ -16,4 +16,6 @@ func SetupRoutes(r *gin.Engine) {
 	r.DELETE("/products/:id", controllers.DeleteProduct)
 
 	r.POST("/checkout", controllers.Checkout)
+	r.GET("/orders", controllers.GetOrders)
+	r.GET("/orders/:id", controllers.GetOrderDetail)
 }
