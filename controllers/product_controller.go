@@ -2,34 +2,23 @@ package controllers
 
 import (
 	"net/http"
-	"strconv"
 
-	"api-golang/config"
 	"api-golang/models"
+	"api-golang/services"
 
 	"github.com/gin-gonic/gin"
 )
 
 // GET /products
 func GetProducts(c *gin.Context) {
-	rows, err := config.DB.Query("SELECT id, name, price, stock FROM products")
+	products, err := services.GetProductServices()
+
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	defer rows.Close()
-
-	var products []models.Product
-
-	for rows.Next() {
-		var product models.Product
-		err := rows.Scan(&product.ID, &product.Name, &product.Price, &product.Stock)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		products = append(products, product)
-	}
+        c.JSON(http.StatusInternalServerError, gin.H{
+            "error": err.Error(),
+        })
+        return
+    }
 
 	c.JSON(http.StatusOK, products)
 }
@@ -38,15 +27,13 @@ func GetProducts(c *gin.Context) {
 func GetProductByID(c *gin.Context) {
 	id := c.Param("id")
 
-	var product models.Product
-	err := config.DB.QueryRow("SELECT id, name, price, stock FROM products WHERE id=?", id).
-		Scan(&product.ID, &product.Name, &product.Price, &product.Stock)
-
+	product, err := services.GetProductServicesID(id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Product tidak ditemukan"})
-		return
-	}
-
+        c.JSON(http.StatusInternalServerError, gin.H{
+            "error": err.Error(),
+        })
+        return
+    }
 	c.JSON(http.StatusOK, product)
 }
 
@@ -59,22 +46,16 @@ func CreateProduct(c *gin.Context) {
 		return
 	}
 
-	result, err := config.DB.Exec(
-		"INSERT INTO products (name, price, stock) VALUES (?, ?, ?)",
-		product.Name, product.Price, product.Stock,
-	)
+	result, err := services.CreateProduct(product)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	lastID, _ := result.LastInsertId()
-	product.ID = int(lastID)
-
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "Product berhasil ditambahkan",
-		"data":    product,
+		"data"	 :    result,
 	})
 }
 
@@ -88,18 +69,11 @@ func UpdateProduct(c *gin.Context) {
 		return
 	}
 
-	_, err := config.DB.Exec(
-		"UPDATE products SET name=?, price=?, stock=? WHERE id=?",
-		product.Name, product.Price, product.Stock, id,
-	)
-
+	_, err := services.UpdateProduct(id, product)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
-	idInt, _ := strconv.Atoi(id)
-	product.ID = idInt
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Product berhasil diupdate",
@@ -110,8 +84,9 @@ func UpdateProduct(c *gin.Context) {
 // DELETE /products/:id
 func DeleteProduct(c *gin.Context) {
 	id := c.Param("id")
-
-	_, err := config.DB.Exec("DELETE FROM products WHERE id=?", id)
+	var product models.Product
+	
+	_, err := services.DeleteProduct(id, product)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

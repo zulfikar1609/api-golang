@@ -1,11 +1,11 @@
 package models
 
-type CheckuoutItem struct {
+type CheckoutItem struct {
 	ProductID int `json:"product_id"`
 	Qty       int `json:"qty"`
 }
 
 type CheckoutRequest struct {
-	CustomerName string          `json:"customer_name"`
-	Items        []CheckuoutItem `json:"items"`
+	CustomerName string         `json:"customer_name"`
+	Items        []CheckoutItem `json:"items"`
 }
